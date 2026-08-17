@@ -1,0 +1,41 @@
+services:
+  dashboard:  
+    build: 
+      context: ./dashboard 
+    container_name: dashboard 
+    ports:
+      - "9090:80" 
+    depends_on: 
+      - collector 
+    networks: 
+      - monitoring-net  
+    restart: unless-stopped 
+  
+  
+  collector:
+    build: 
+      context: ./collector 
+    container_name: metrics-collector 
+    expose:
+      - "6000"
+  
+    volumes:
+      - type: volume 
+        source: metrics-data 
+        target: /data   
+
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        
+    networks: 
+      - monitoring-net 
+    restart: unless-stopped 
+  
+
+networks:
+  monitoring-net: 
+    driver: bridge 
+
+volumes:
+  metrics-data:

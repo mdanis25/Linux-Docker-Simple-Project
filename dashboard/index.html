@@ -1,0 +1,2710 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>MonitorX | Infrastructure Monitor</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+
+            --bg: #080d1a;
+            --sidebar: #0d1528;
+            --card: #101a2d;
+            --card-hover: #142038;
+
+            --border: #1e2b43;
+
+            --text: #f8fafc;
+            --muted: #8fa0b8;
+
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+
+            --green: #22c55e;
+            --yellow: #f59e0b;
+            --red: #ef4444;
+
+            --cyan: #06b6d4;
+            --blue: #3b82f6;
+        }
+
+
+        body {
+
+            font-family:
+                Inter,
+                system-ui,
+                -apple-system,
+                BlinkMacSystemFont,
+                "Segoe UI",
+                sans-serif;
+
+            background: var(--bg);
+
+            color: var(--text);
+
+            min-height: 100vh;
+        }
+
+
+        /* =========================
+           APP
+        ========================== */
+
+        .app {
+
+            display: flex;
+
+            min-height: 100vh;
+        }
+
+
+        /* =========================
+           SIDEBAR
+        ========================== */
+
+        .sidebar {
+
+            width: 250px;
+
+            position: fixed;
+
+            top: 0;
+            bottom: 0;
+            left: 0;
+
+            background: var(--sidebar);
+
+            border-right:
+                1px solid var(--border);
+
+            padding: 25px 16px;
+        }
+
+
+        .brand {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 12px;
+
+            padding: 0 12px;
+
+            margin-bottom: 40px;
+        }
+
+
+        .brand-icon {
+
+            width: 40px;
+            height: 40px;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 11px;
+
+            background:
+                linear-gradient(
+                    135deg,
+                    #6366f1,
+                    #8b5cf6
+                );
+
+            font-size: 20px;
+
+            box-shadow:
+                0 5px 20px
+                rgba(99,102,241,.25);
+        }
+
+
+        .brand h2 {
+
+            font-size: 17px;
+        }
+
+
+        .brand span {
+
+            font-size: 11px;
+
+            color: var(--muted);
+        }
+
+
+        .nav-title {
+
+            color: #64748b;
+
+            font-size: 10px;
+
+            text-transform: uppercase;
+
+            letter-spacing: 1.5px;
+
+            padding: 0 12px;
+
+            margin:
+                20px 0 8px;
+        }
+
+
+        .nav-item {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 12px;
+
+            padding: 11px 12px;
+
+            margin: 4px 0;
+
+            border-radius: 9px;
+
+            color: var(--muted);
+
+            font-size: 13px;
+        }
+
+
+        .nav-item.active {
+
+            background:
+                rgba(99,102,241,.15);
+
+            color:
+                var(--primary-light);
+        }
+
+
+        .nav-icon {
+
+            width: 20px;
+
+            text-align: center;
+        }
+
+
+        /* =========================
+           MAIN
+        ========================== */
+
+        .main {
+
+            margin-left: 250px;
+
+            width:
+                calc(100% - 250px);
+
+            padding: 30px;
+        }
+
+
+        /* =========================
+           TOPBAR
+        ========================== */
+
+        .topbar {
+
+            display: flex;
+
+            align-items: center;
+
+            justify-content: space-between;
+
+            margin-bottom: 30px;
+        }
+
+
+        .page-title h1 {
+
+            font-size: 27px;
+        }
+
+
+        .page-title p {
+
+            color: var(--muted);
+
+            font-size: 13px;
+
+            margin-top: 5px;
+        }
+
+
+        .top-actions {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 15px;
+        }
+
+
+        .updated {
+
+            color: var(--muted);
+
+            font-size: 12px;
+        }
+
+
+        .health {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 8px;
+
+            padding:
+                9px 14px;
+
+            border-radius: 20px;
+
+            background:
+                rgba(34,197,94,.1);
+
+            color:
+                var(--green);
+
+            font-size: 12px;
+
+            font-weight: 600;
+        }
+
+
+        .health-dot {
+
+            width: 8px;
+            height: 8px;
+
+            border-radius: 50%;
+
+            background:
+                var(--green);
+
+            box-shadow:
+                0 0 10px var(--green);
+        }
+
+
+        /* =========================
+           ERROR
+        ========================== */
+
+        .error {
+
+            display: none;
+
+            padding: 12px 15px;
+
+            margin-bottom: 20px;
+
+            border-radius: 9px;
+
+            background:
+                rgba(239,68,68,.1);
+
+            border:
+                1px solid
+                rgba(239,68,68,.2);
+
+            color: #fca5a5;
+
+            font-size: 12px;
+        }
+
+
+        /* =========================
+           METRIC CARDS
+        ========================== */
+
+        .metrics-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(4, 1fr);
+
+            gap: 18px;
+
+            margin-bottom: 20px;
+        }
+
+
+        .metric-card {
+
+            background: var(--card);
+
+            border:
+                1px solid var(--border);
+
+            border-radius: 14px;
+
+            padding: 20px;
+
+            transition: .2s;
+        }
+
+
+        .metric-card:hover {
+
+            background:
+                var(--card-hover);
+
+            transform:
+                translateY(-2px);
+        }
+
+
+        .metric-header {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items:
+                center;
+
+            margin-bottom: 18px;
+        }
+
+
+        .metric-title {
+
+            color: var(--muted);
+
+            font-size: 11px;
+
+            text-transform:
+                uppercase;
+
+            letter-spacing: .8px;
+        }
+
+
+        .metric-icon {
+
+            width: 34px;
+            height: 34px;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 9px;
+
+            background:
+                rgba(99,102,241,.12);
+
+            color:
+                var(--primary-light);
+        }
+
+
+        .metric-value {
+
+            font-size: 30px;
+
+            font-weight: 700;
+
+            margin-bottom: 14px;
+        }
+
+
+        .progress {
+
+            height: 5px;
+
+            background:
+                #1c2940;
+
+            border-radius: 10px;
+
+            overflow: hidden;
+        }
+
+
+        .progress-bar {
+
+            height: 100%;
+
+            width: 0%;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    var(--primary),
+                    var(--primary-light)
+                );
+
+            transition:
+                width .6s ease;
+        }
+
+
+        .metric-footer {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            margin-top: 10px;
+
+            color:
+                var(--muted);
+
+            font-size: 11px;
+        }
+
+
+        /* =========================
+           CHARTS
+        ========================== */
+
+        .charts-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap: 18px;
+
+            margin-bottom: 20px;
+        }
+
+
+        .card {
+
+            background:
+                var(--card);
+
+            border:
+                1px solid var(--border);
+
+            border-radius: 14px;
+
+            padding: 20px;
+        }
+
+
+        .card-header {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items:
+                center;
+
+            margin-bottom: 20px;
+        }
+
+
+        .card-header h3 {
+
+            font-size: 14px;
+        }
+
+
+        .card-header span {
+
+            color:
+                var(--muted);
+
+            font-size: 11px;
+        }
+
+
+        .chart-container {
+
+            height: 250px;
+
+            position: relative;
+        }
+
+
+        /* =========================
+           SERVER INFO
+        ========================== */
+
+        .info-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(4, 1fr);
+
+            gap: 15px;
+        }
+
+
+        .info-item {
+
+            background:
+                #0c1629;
+
+            border:
+                1px solid var(--border);
+
+            border-radius: 10px;
+
+            padding: 15px;
+        }
+
+
+        .info-label {
+
+            color:
+                var(--muted);
+
+            font-size: 10px;
+
+            text-transform:
+                uppercase;
+
+            letter-spacing: .7px;
+
+            margin-bottom: 7px;
+        }
+
+
+        .info-value {
+
+            font-size: 14px;
+
+            font-weight: 600;
+        }
+
+
+        .online {
+
+            color:
+                var(--green);
+        }
+
+
+        /* =========================
+           EXTRA MONITORING
+        ========================== */
+
+        .monitor-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 18px;
+
+            margin-top: 20px;
+        }
+
+
+        /* =========================
+           NETWORK
+        ========================== */
+
+        .network-row {
+
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            padding: 13px 0;
+
+            border-bottom:
+                1px solid var(--border);
+        }
+
+
+        .network-row:last-child {
+
+            border-bottom: none;
+        }
+
+
+        .network-name {
+
+            display: flex;
+
+            align-items: center;
+
+            gap: 10px;
+
+            color:
+                var(--muted);
+
+            font-size: 12px;
+        }
+
+
+        .network-value {
+
+            font-size: 14px;
+
+            font-weight: 600;
+        }
+
+
+        .network-icon {
+
+            width: 28px;
+            height: 28px;
+
+            display: flex;
+
+            align-items: center;
+            justify-content: center;
+
+            border-radius: 7px;
+
+            background:
+                rgba(6,182,212,.1);
+
+            color:
+                var(--cyan);
+        }
+
+
+        /* =========================
+           PROCESS
+        ========================== */
+
+        .process-row {
+
+            display: grid;
+
+            grid-template-columns:
+                1fr 60px;
+
+            gap: 10px;
+
+            align-items: center;
+
+            padding: 10px 0;
+
+            border-bottom:
+                1px solid var(--border);
+        }
+
+
+        .process-row:last-child {
+
+            border-bottom: none;
+        }
+
+
+        .process-name {
+
+            font-size: 12px;
+        }
+
+
+        .process-bar-container {
+
+            height: 4px;
+
+            background:
+                #1d293d;
+
+            margin-top: 6px;
+
+            border-radius: 10px;
+        }
+
+
+        .process-bar {
+
+            height: 100%;
+
+            background:
+                var(--primary);
+
+            border-radius: 10px;
+
+            transition:
+                width .4s ease;
+        }
+
+
+        .process-cpu {
+
+            text-align: right;
+
+            color:
+                var(--muted);
+
+            font-size: 11px;
+        }
+
+
+        /* =========================
+           DOCKER
+        ========================== */
+
+        .docker-grid {
+
+            display: grid;
+
+            grid-template-columns:
+                repeat(2, 1fr);
+
+            gap: 10px;
+        }
+
+
+        .docker-item {
+
+            background:
+                #0c1629;
+
+            border:
+                1px solid var(--border);
+
+            border-radius: 9px;
+
+            padding: 14px;
+        }
+
+
+        .docker-label {
+
+            color:
+                var(--muted);
+
+            font-size: 10px;
+
+            margin-bottom: 6px;
+
+            text-transform:
+                uppercase;
+        }
+
+
+        .docker-value {
+
+            font-size: 18px;
+
+            font-weight: 700;
+        }
+
+
+        .docker-online {
+
+            color:
+                var(--green);
+        }
+
+
+        .unavailable {
+
+            color:
+                #64748b;
+
+            font-size: 12px;
+        }
+
+
+        /* =========================
+           RESPONSIVE
+        ========================== */
+
+        @media (max-width: 1200px) {
+
+            .metrics-grid {
+
+                grid-template-columns:
+                    repeat(2, 1fr);
+            }
+
+            .info-grid {
+
+                grid-template-columns:
+                    repeat(2, 1fr);
+            }
+
+            .monitor-grid {
+
+                grid-template-columns:
+                    1fr;
+            }
+        }
+
+
+        @media (max-width: 850px) {
+
+            .sidebar {
+
+                width: 70px;
+            }
+
+            .brand h2,
+            .brand span,
+            .nav-title,
+            .nav-item span {
+
+                display: none;
+            }
+
+            .brand {
+
+                justify-content:
+                    center;
+
+                padding: 0;
+            }
+
+            .nav-item {
+
+                justify-content:
+                    center;
+            }
+
+            .main {
+
+                margin-left: 70px;
+
+                width:
+                    calc(100% - 70px);
+
+                padding: 20px;
+            }
+
+            .charts-grid {
+
+                grid-template-columns:
+                    1fr;
+            }
+        }
+
+
+        @media (max-width: 600px) {
+
+            .metrics-grid,
+            .info-grid {
+
+                grid-template-columns:
+                    1fr;
+            }
+
+            .topbar {
+
+                flex-direction:
+                    column;
+
+                align-items:
+                    flex-start;
+
+                gap: 15px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="app">
+
+
+    <!-- =========================
+         SIDEBAR
+    ========================== -->
+
+    <aside class="sidebar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                ⚡
+            </div>
+
+            <div>
+
+                <h2>MonitorX</h2>
+
+                <span>
+                    Infrastructure Monitor
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="nav-title">
+            Overview
+        </div>
+
+
+        <div class="nav-item active">
+
+            <div class="nav-icon">
+                ◉
+            </div>
+
+            <span>
+                Dashboard
+            </span>
+
+        </div>
+
+
+        <div class="nav-title">
+            System
+        </div>
+
+
+        <div class="nav-item">
+
+            <div class="nav-icon">
+                ◌
+            </div>
+
+            <span>
+                Metrics
+            </span>
+
+        </div>
+
+
+        <div class="nav-item">
+
+            <div class="nav-icon">
+                ◈
+            </div>
+
+            <span>
+                Network
+            </span>
+
+        </div>
+
+
+        <div class="nav-item">
+
+            <div class="nav-icon">
+                ◫
+            </div>
+
+            <span>
+                Processes
+            </span>
+
+        </div>
+
+
+        <div class="nav-title">
+            Management
+        </div>
+
+
+        <div class="nav-item">
+
+            <div class="nav-icon">
+                ⚙
+            </div>
+
+            <span>
+                Settings
+            </span>
+
+        </div>
+
+    </aside>
+
+
+
+    <!-- =========================
+         MAIN
+    ========================== -->
+
+    <main class="main">
+
+
+        <!-- TOPBAR -->
+
+        <div class="topbar">
+
+            <div class="page-title">
+
+                <h1>
+                    System Overview
+                </h1>
+
+                <p>
+                    Linux infrastructure monitoring dashboard
+                </p>
+
+            </div>
+
+
+            <div class="top-actions">
+
+                <div class="updated">
+
+                    Updated:
+
+                    <span id="lastUpdated">
+                        --
+                    </span>
+
+                </div>
+
+
+                <div class="health">
+
+                    <div
+                        class="health-dot"
+                        id="healthDot">
+                    </div>
+
+                    <span id="healthText">
+                        Checking...
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- ERROR -->
+
+        <div
+            class="error"
+            id="errorMessage">
+
+            Unable to connect to metrics collector.
+
+        </div>
+
+
+
+        <!-- =========================
+             MAIN METRICS
+        ========================== -->
+
+        <section class="metrics-grid">
+
+
+            <!-- CPU -->
+
+            <div class="metric-card">
+
+                <div class="metric-header">
+
+                    <div class="metric-title">
+                        CPU Usage
+                    </div>
+
+                    <div class="metric-icon">
+                        ◉
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="metric-value"
+                    id="cpuValue">
+
+                    --
+
+                </div>
+
+
+                <div class="progress">
+
+                    <div
+                        class="progress-bar"
+                        id="cpuBar">
+                    </div>
+
+                </div>
+
+
+                <div class="metric-footer">
+
+                    <span>
+                        Processor utilization
+                    </span>
+
+                    <span id="cpuStatus">
+                        --
+                    </span>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- MEMORY -->
+
+            <div class="metric-card">
+
+                <div class="metric-header">
+
+                    <div class="metric-title">
+                        Memory Usage
+                    </div>
+
+                    <div class="metric-icon">
+                        ▣
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="metric-value"
+                    id="memoryValue">
+
+                    --
+
+                </div>
+
+
+                <div class="progress">
+
+                    <div
+                        class="progress-bar"
+                        id="memoryBar">
+                    </div>
+
+                </div>
+
+
+                <div class="metric-footer">
+
+                    <span>
+                        RAM utilization
+                    </span>
+
+                    <span id="memoryStatus">
+                        --
+                    </span>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- DISK -->
+
+            <div class="metric-card">
+
+                <div class="metric-header">
+
+                    <div class="metric-title">
+                        Disk Usage
+                    </div>
+
+                    <div class="metric-icon">
+                        ◫
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="metric-value"
+                    id="diskValue">
+
+                    --
+
+                </div>
+
+
+                <div class="progress">
+
+                    <div
+                        class="progress-bar"
+                        id="diskBar">
+                    </div>
+
+                </div>
+
+
+                <div class="metric-footer">
+
+                    <span>
+                        Storage utilization
+                    </span>
+
+                    <span id="diskStatus">
+                        --
+                    </span>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- LOAD -->
+
+            <div class="metric-card">
+
+                <div class="metric-header">
+
+                    <div class="metric-title">
+                        Load Average
+                    </div>
+
+                    <div class="metric-icon">
+                        ≋
+                    </div>
+
+                </div>
+
+
+                <div
+                    class="metric-value"
+                    id="loadValue">
+
+                    --
+
+                </div>
+
+
+                <div class="metric-footer">
+
+                    <span>
+                        System load
+                    </span>
+
+                    <span id="loadStatus">
+                        --
+                    </span>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             CHARTS
+        ========================== -->
+
+        <section class="charts-grid">
+
+
+            <!-- CPU CHART -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        CPU Performance
+                    </h3>
+
+                    <span>
+                        Last 60 seconds
+                    </span>
+
+                </div>
+
+
+                <div class="chart-container">
+
+                    <canvas id="cpuChart"></canvas>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- MEMORY CHART -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Memory Performance
+                    </h3>
+
+                    <span>
+                        Last 60 seconds
+                    </span>
+
+                </div>
+
+
+                <div class="chart-container">
+
+                    <canvas id="memoryChart"></canvas>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             SERVER INFORMATION
+        ========================== -->
+
+        <section class="card">
+
+            <div class="card-header">
+
+                <h3>
+                    Server Information
+                </h3>
+
+                <span>
+                    Live system details
+                </span>
+
+            </div>
+
+
+            <div class="info-grid">
+
+
+                <div class="info-item">
+
+                    <div class="info-label">
+                        Hostname
+                    </div>
+
+                    <div
+                        class="info-value"
+                        id="hostname">
+
+                        --
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="info-item">
+
+                    <div class="info-label">
+                        Uptime
+                    </div>
+
+                    <div
+                        class="info-value"
+                        id="uptime">
+
+                        --
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="info-item">
+
+                    <div class="info-label">
+                        Collector
+                    </div>
+
+                    <div
+                        class="info-value online"
+                        id="collectorStatus">
+
+                        Checking...
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="info-item">
+
+                    <div class="info-label">
+                        Last Check
+                    </div>
+
+                    <div
+                        class="info-value"
+                        id="lastCheck">
+
+                        --
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+
+        <!-- =========================
+             EXTRA MONITORING
+        ========================== -->
+
+        <section class="monitor-grid">
+
+
+            <!-- NETWORK -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Network
+                    </h3>
+
+                    <span>
+                        Interface traffic
+                    </span>
+
+                </div>
+
+
+                <div class="network-row">
+
+                    <div class="network-name">
+
+                        <div class="network-icon">
+                            ↓
+                        </div>
+
+                        Network RX
+
+                    </div>
+
+
+                    <div
+                        class="network-value"
+                        id="networkRx">
+
+                        --
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="network-row">
+
+                    <div class="network-name">
+
+                        <div class="network-icon">
+                            ↑
+                        </div>
+
+                        Network TX
+
+                    </div>
+
+
+                    <div
+                        class="network-value"
+                        id="networkTx">
+
+                        --
+
+                    </div>
+
+                </div>
+
+
+
+                <div class="network-row">
+
+                    <div class="network-name">
+
+                        <div class="network-icon">
+                            ◈
+                        </div>
+
+                        Interface
+
+                    </div>
+
+
+                    <div
+                        class="network-value"
+                        id="networkInterface">
+
+                        --
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- TOP PROCESSES -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Top Processes
+                    </h3>
+
+                    <span>
+                        CPU usage
+                    </span>
+
+                </div>
+
+
+                <div id="processList">
+
+                    <div class="process-row">
+
+                        <div>
+
+                            <div class="process-name">
+                                Waiting for data...
+                            </div>
+
+                            <div class="process-bar-container">
+
+                                <div
+                                    class="process-bar"
+                                    style="width:0%">
+                                </div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="process-cpu">
+                            --
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- DOCKER -->
+
+            <div class="card">
+
+                <div class="card-header">
+
+                    <h3>
+                        Docker Status
+                    </h3>
+
+                    <span>
+                        Container runtime
+                    </span>
+
+                </div>
+
+
+                <div class="docker-grid">
+
+
+                    <div class="docker-item">
+
+                        <div class="docker-label">
+                            Containers
+                        </div>
+
+                        <div
+                            class="docker-value"
+                            id="dockerContainers">
+
+                            --
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="docker-item">
+
+                        <div class="docker-label">
+                            Images
+                        </div>
+
+                        <div
+                            class="docker-value"
+                            id="dockerImages">
+
+                            --
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="docker-item">
+
+                        <div class="docker-label">
+                            Networks
+                        </div>
+
+                        <div
+                            class="docker-value"
+                            id="dockerNetworks">
+
+                            --
+
+                        </div>
+
+                    </div>
+
+
+
+                    <div class="docker-item">
+
+                        <div class="docker-label">
+                            Volumes
+                        </div>
+
+                        <div
+                            class="docker-value"
+                            id="dockerVolumes">
+
+                            --
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+
+    </main>
+
+</div>
+
+
+
+<script>
+
+
+/* =========================================================
+   CONFIG
+========================================================= */
+
+const REFRESH_INTERVAL = 5000;
+
+const MAX_HISTORY = 12;
+
+
+/* =========================================================
+   CHART HISTORY
+========================================================= */
+
+const labels = [];
+
+const cpuHistory = [];
+
+const memoryHistory = [];
+
+
+/* =========================================================
+   CHART OPTIONS
+========================================================= */
+
+const chartOptions = {
+
+    responsive: true,
+
+    maintainAspectRatio: false,
+
+    animation: {
+        duration: 400
+    },
+
+    plugins: {
+
+        legend: {
+            display: false
+        }
+
+    },
+
+    scales: {
+
+        x: {
+
+            grid: {
+                color:
+                    "rgba(148,163,184,.06)"
+            },
+
+            ticks: {
+                color: "#64748b"
+            }
+
+        },
+
+        y: {
+
+            min: 0,
+
+            max: 100,
+
+            grid: {
+                color:
+                    "rgba(148,163,184,.06)"
+            },
+
+            ticks: {
+
+                color: "#64748b",
+
+                callback: value =>
+                    value + "%"
+            }
+
+        }
+
+    }
+
+};
+
+
+/* =========================================================
+   CPU CHART
+========================================================= */
+
+const cpuChart = new Chart(
+
+    document.getElementById("cpuChart"),
+
+    {
+
+        type: "line",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [
+
+                {
+
+                    data: cpuHistory,
+
+                    borderColor:
+                        "#6366f1",
+
+                    backgroundColor:
+                        "rgba(99,102,241,.12)",
+
+                    fill: true,
+
+                    tension: .4,
+
+                    borderWidth: 2,
+
+                    pointRadius: 2
+
+                }
+
+            ]
+
+        },
+
+        options:
+            chartOptions
+
+    }
+
+);
+
+
+/* =========================================================
+   MEMORY CHART
+========================================================= */
+
+const memoryChart = new Chart(
+
+    document.getElementById("memoryChart"),
+
+    {
+
+        type: "line",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [
+
+                {
+
+                    data: memoryHistory,
+
+                    borderColor:
+                        "#06b6d4",
+
+                    backgroundColor:
+                        "rgba(6,182,212,.10)",
+
+                    fill: true,
+
+                    tension: .4,
+
+                    borderWidth: 2,
+
+                    pointRadius: 2
+
+                }
+
+            ]
+
+        },
+
+        options:
+            chartOptions
+
+    }
+
+);
+
+
+/* =========================================================
+   HELPERS
+========================================================= */
+
+function percent(value) {
+
+    return (
+        Number(value) || 0
+    ).toFixed(1) + "%";
+
+}
+
+
+function status(value) {
+
+    value =
+        Number(value) || 0;
+
+
+    if (value >= 90)
+        return "Critical";
+
+
+    if (value >= 70)
+        return "Warning";
+
+
+    return "Healthy";
+
+}
+
+
+function uptime(seconds) {
+
+    seconds =
+        Number(seconds) || 0;
+
+
+    const days =
+        Math.floor(
+            seconds / 86400
+        );
+
+
+    const hours =
+        Math.floor(
+            (seconds % 86400) / 3600
+        );
+
+
+    const minutes =
+        Math.floor(
+            (seconds % 3600) / 60
+        );
+
+
+    if (days > 0)
+        return `${days}d ${hours}h ${minutes}m`;
+
+
+    if (hours > 0)
+        return `${hours}h ${minutes}m`;
+
+
+    return `${minutes}m`;
+
+}
+
+
+function time() {
+
+    return new Date().toLocaleTimeString(
+        [],
+        {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+        }
+    );
+
+}
+
+
+/* =========================================================
+   BYTE FORMAT
+========================================================= */
+
+function formatBytes(bytes) {
+
+    bytes =
+        Number(bytes) || 0;
+
+
+    if (bytes < 1024)
+        return `${bytes} B`;
+
+
+    if (bytes < 1024 * 1024)
+
+        return `${(
+            bytes / 1024
+        ).toFixed(1)} KB`;
+
+
+    if (bytes < 1024 * 1024 * 1024)
+
+        return `${(
+            bytes /
+            (1024 * 1024)
+        ).toFixed(1)} MB`;
+
+
+    return `${(
+        bytes /
+        (1024 * 1024 * 1024)
+    ).toFixed(1)} GB`;
+
+}
+
+
+/* =========================================================
+   UPDATE NETWORK
+========================================================= */
+
+function updateNetwork(network) {
+
+    if (!network)
+        return;
+
+
+    document.getElementById(
+        "networkRx"
+    ).textContent =
+        formatBytes(
+            network.rx_bytes
+        );
+
+
+    document.getElementById(
+        "networkTx"
+    ).textContent =
+        formatBytes(
+            network.tx_bytes
+        );
+
+
+    document.getElementById(
+        "networkInterface"
+    ).textContent =
+        network.interface || "--";
+
+}
+
+
+/* =========================================================
+   UPDATE TOP PROCESSES
+========================================================= */
+
+function updateProcesses(processes) {
+
+    const container =
+        document.getElementById(
+            "processList"
+        );
+
+
+    if (
+        !processes ||
+        processes.length === 0
+    ) {
+
+        container.innerHTML = `
+
+            <div class="unavailable">
+
+                Process metrics unavailable
+
+            </div>
+
+        `;
+
+        return;
+    }
+
+
+    container.innerHTML =
+
+        processes
+            .slice(0, 5)
+            .map(process => {
+
+
+                const cpu =
+                    Number(
+                        process.cpu_percent ??
+                        process.cpu ??
+                        0
+                    );
+
+
+                return `
+
+                    <div class="process-row">
+
+                        <div>
+
+                            <div
+                                class="process-name"
+                            >
+
+                                ${process.name}
+
+                            </div>
+
+
+                            <div
+                                class="process-bar-container"
+                            >
+
+                                <div
+                                    class="process-bar"
+                                    style="
+                                        width:
+                                        ${Math.min(
+                                            cpu,
+                                            100
+                                        )}%
+                                    "
+                                ></div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div
+                            class="process-cpu"
+                        >
+
+                            ${cpu.toFixed(1)}%
+
+                        </div>
+
+                    </div>
+
+                `;
+
+            })
+            .join("");
+
+}
+
+
+/* =========================================================
+   UPDATE DOCKER
+========================================================= */
+
+function updateDocker(docker) {
+
+    if (
+        !docker ||
+        !docker.available
+    ) {
+
+        document.getElementById(
+            "dockerContainers"
+        ).textContent = "N/A";
+
+
+        document.getElementById(
+            "dockerImages"
+        ).textContent = "N/A";
+
+
+        document.getElementById(
+            "dockerNetworks"
+        ).textContent = "N/A";
+
+
+        document.getElementById(
+            "dockerVolumes"
+        ).textContent = "N/A";
+
+
+        return;
+
+    }
+
+
+    const containers =
+        docker.containers || {};
+
+
+    document.getElementById(
+        "dockerContainers"
+    ).textContent =
+
+        `${containers.running ?? 0} Running`;
+
+
+    document.getElementById(
+        "dockerImages"
+    ).textContent =
+
+        docker.images ?? 0;
+
+
+    document.getElementById(
+        "dockerNetworks"
+    ).textContent =
+
+        docker.networks ?? 0;
+
+
+    document.getElementById(
+        "dockerVolumes"
+    ).textContent =
+
+        docker.volumes ?? 0;
+
+}
+
+
+/* =========================================================
+   UPDATE MAIN METRICS
+========================================================= */
+
+function updateMetrics(data) {
+
+
+    const cpu =
+        Number(data.cpu_percent) || 0;
+
+
+    const memory =
+        Number(data.memory_percent) || 0;
+
+
+    const disk =
+        Number(data.disk_percent) || 0;
+
+
+    const load =
+        Number(data.load_average) || 0;
+
+
+
+    /* CPU */
+
+    document.getElementById(
+        "cpuValue"
+    ).textContent =
+        percent(cpu);
+
+
+    document.getElementById(
+        "cpuBar"
+    ).style.width =
+        Math.min(cpu, 100) + "%";
+
+
+    document.getElementById(
+        "cpuStatus"
+    ).textContent =
+        status(cpu);
+
+
+
+    /* MEMORY */
+
+    document.getElementById(
+        "memoryValue"
+    ).textContent =
+        percent(memory);
+
+
+    document.getElementById(
+        "memoryBar"
+    ).style.width =
+        Math.min(memory, 100) + "%";
+
+
+    document.getElementById(
+        "memoryStatus"
+    ).textContent =
+        status(memory);
+
+
+
+    /* DISK */
+
+    document.getElementById(
+        "diskValue"
+    ).textContent =
+        percent(disk);
+
+
+    document.getElementById(
+        "diskBar"
+    ).style.width =
+        Math.min(disk, 100) + "%";
+
+
+    document.getElementById(
+        "diskStatus"
+    ).textContent =
+        status(disk);
+
+
+
+    /* LOAD */
+
+    document.getElementById(
+        "loadValue"
+    ).textContent =
+        load.toFixed(2);
+
+
+    document.getElementById(
+        "loadStatus"
+    ).textContent =
+
+        load < 1
+            ? "Normal"
+            : "Elevated";
+
+
+
+    /* HOSTNAME */
+
+    document.getElementById(
+        "hostname"
+    ).textContent =
+
+        data.hostname || "--";
+
+
+
+    /* UPTIME */
+
+    document.getElementById(
+        "uptime"
+    ).textContent =
+
+        uptime(
+            data.uptime_seconds
+        );
+
+
+
+    /* TIME */
+
+    const currentTime =
+        time();
+
+
+    document.getElementById(
+        "lastUpdated"
+    ).textContent =
+        currentTime;
+
+
+    document.getElementById(
+        "lastCheck"
+    ).textContent =
+        currentTime;
+
+
+
+    /* NEW DATA */
+
+    updateNetwork(
+        data.network
+    );
+
+
+    updateProcesses(
+        data.top_processes
+    );
+
+
+    updateDocker(
+        data.docker
+    );
+
+
+
+    /* HEALTH */
+
+    updateHealth(
+        cpu,
+        memory,
+        disk
+    );
+
+}
+
+
+/* =========================================================
+   SYSTEM HEALTH
+========================================================= */
+
+function updateHealth(
+    cpu,
+    memory,
+    disk
+) {
+
+
+    const max =
+        Math.max(
+            cpu,
+            memory,
+            disk
+        );
+
+
+    const text =
+        document.getElementById(
+            "healthText"
+        );
+
+
+    const dot =
+        document.getElementById(
+            "healthDot"
+        );
+
+
+    if (max >= 90) {
+
+        text.textContent =
+            "Critical";
+
+
+        text.style.color =
+            "#ef4444";
+
+
+        dot.style.background =
+            "#ef4444";
+
+    }
+
+
+    else if (max >= 70) {
+
+        text.textContent =
+            "High Resource Usage";
+
+
+        text.style.color =
+            "#f59e0b";
+
+
+        dot.style.background =
+            "#f59e0b";
+
+    }
+
+
+    else {
+
+        text.textContent =
+            "System Healthy";
+
+
+        text.style.color =
+            "#22c55e";
+
+
+        dot.style.background =
+            "#22c55e";
+
+    }
+
+}
+
+
+/* =========================================================
+   UPDATE CHARTS
+========================================================= */
+
+function updateCharts(data) {
+
+
+    const cpu =
+        Number(data.cpu_percent) || 0;
+
+
+    const memory =
+        Number(data.memory_percent) || 0;
+
+
+    labels.push(
+        time()
+    );
+
+
+    cpuHistory.push(
+        cpu
+    );
+
+
+    memoryHistory.push(
+        memory
+    );
+
+
+    if (
+        labels.length >
+        MAX_HISTORY
+    ) {
+
+        labels.shift();
+
+        cpuHistory.shift();
+
+        memoryHistory.shift();
+
+    }
+
+
+    cpuChart.update();
+
+    memoryChart.update();
+
+}
+
+
+/* =========================================================
+   MAIN API
+========================================================= */
+
+async function fetchMetrics() {
+
+
+    const error =
+        document.getElementById(
+            "errorMessage"
+        );
+
+
+    try {
+
+
+        const response =
+            await fetch(
+                "/api/metrics",
+                {
+                    cache:
+                        "no-store"
+                }
+            );
+
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Metrics API failed"
+            );
+
+        }
+
+
+        const data =
+            await response.json();
+
+
+        /*
+         * ONE API RESPONSE
+         *
+         * CPU
+         * Memory
+         * Disk
+         * Load
+         * Hostname
+         * Uptime
+         * Network
+         * Top Processes
+         * Docker
+         */
+
+        updateMetrics(
+            data
+        );
+
+
+        updateCharts(
+            data
+        );
+
+
+        /* Collector online */
+
+        document.getElementById(
+            "collectorStatus"
+        ).textContent =
+            "● Online";
+
+
+        document.getElementById(
+            "collectorStatus"
+        ).className =
+            "info-value online";
+
+
+        error.style.display =
+            "none";
+
+
+    }
+
+
+    catch (err) {
+
+
+        console.error(
+            "Metrics error:",
+            err
+        );
+
+
+        error.style.display =
+            "block";
+
+
+        document.getElementById(
+            "collectorStatus"
+        ).textContent =
+            "● Offline";
+
+
+        document.getElementById(
+            "collectorStatus"
+        ).className =
+            "info-value";
+
+
+        document.getElementById(
+            "healthText"
+        ).textContent =
+            "Collector Offline";
+
+
+        document.getElementById(
+            "healthDot"
+        ).style.background =
+            "#ef4444";
+
+    }
+
+}
+
+
+/* =========================================================
+   INITIAL LOAD
+========================================================= */
+
+fetchMetrics();
+
+
+/* =========================================================
+   AUTO REFRESH
+========================================================= */
+
+setInterval(
+    fetchMetrics,
+    REFRESH_INTERVAL
+);
+
+
+</script>
+
+
+</body>
+
+</html>
